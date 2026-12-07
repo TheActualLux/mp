@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E0F12">
+<title>mp · live session</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  html, body { margin:0; height:100%; background:#0E0F12; color:#EEF0F4;
+               font:400 16px/1.4 -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
+  main { height:100%; display:grid; place-items:center; text-align:center; padding:24px; box-sizing:border-box; }
+  img { width:64px; height:64px; border-radius:15px; }
+  p { color:#A9AFBC; margin:14px 0 0; }
+</style>
+</head>
+<body>
+<main><div><img src="icon.svg" alt="mp"><p id="msg">opening the session…</p></div></main>
+<script>
+// Fixed front door for mp live links: https://<this page>/#<session code>. The host's mp live keeps its
+// current address in a public gist (address only; the session code is only in the link itself).
+const GIST = '2c9b3c934634ee7c33ff3f771b7ec14d';
+const code = location.hash.slice(1).replace(/[^\w-]/g, '');
+const say = (t) => { document.getElementById('msg').textContent = t; };
+async function go(tries) {
+  if (!code) return say('this link is missing its session code. ask for the link again.');
+  try {
+    const r = await fetch('https://api.github.com/gists/' + GIST + '?t=' + Date.now(), { cache: 'no-store' });
+    const j = JSON.parse((await r.json()).files['mp-live.json'].content);
+    if (j.url && j.live) return location.replace(j.url + '/j/' + code);
+    say("the session isn't live yet. this page keeps checking.");
+  } catch (e) { say('connecting…'); }
+  setTimeout(() => go(tries + 1), Math.min(15000, 3000 + tries * 1000));
+}
+go(0);
+</script>
+</body>
+</html>
