@@ -28,10 +28,10 @@
 <body>
 <main><div class="card">
   <img src="icon.svg" alt="mp">
-  <h1 id="title">Join a live session</h1>
+  <h1 id="title">Join mp</h1>
   <p id="msg">Type the code you were sent.</p>
   <form id="f">
-    <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Session code">
+    <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Session code">
     <button id="go" type="submit" disabled>Join</button>
   </form>
 </div></main>
@@ -41,20 +41,23 @@
 // page checks that address really answers, so an offline session shows "not live yet" and keeps waiting.
 const GIST = '2c9b3c934634ee7c33ff3f771b7ec14d';
 const $ = (id) => document.getElementById(id);
+// One box for both: 6 letters = a live session (/j/CODE), 4 or 5 letters = a room (/hub/#CODE, net/web).
+// No maxlength on the input: a pasted "ab 12" would be cut before it is cleaned.
 const clean = (s) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-$('code').addEventListener('input', () => { $('code').value = clean($('code').value); $('go').disabled = $('code').value.length < 6; });
-$('f').addEventListener('submit', (e) => { e.preventDefault(); const c = clean($('code').value); if (c.length === 6) { history.replaceState(null, '', '#' + c); start(c); } });
+const target = (base, c) => (c.length === 6 ? base + '/j/' + c : base + '/hub/#' + c);
+$('code').addEventListener('input', () => { $('code').value = clean($('code').value); $('go').disabled = $('code').value.length < 4; });
+$('f').addEventListener('submit', (e) => { e.preventDefault(); const c = clean($('code').value); if (c.length >= 4) { history.replaceState(null, '', '#' + c); start(c); } });
 let running = false;
 async function start(code) {
   if (running) return; running = true;
-  $('f').hidden = true; $('title').textContent = 'Opening the session'; $('msg').textContent = 'connecting…';
+  $('f').hidden = true; $('title').textContent = code.length === 6 ? 'Opening the session' : 'Opening the room'; $('msg').textContent = 'connecting…';
   for (let tries = 0; ; tries++) {
     try {
       const r = await fetch('https://api.github.com/gists/' + GIST + '?t=' + Date.now(), { cache: 'no-store' });
       const j = JSON.parse((await r.json()).files['mp-live.json'].content);
       if (j.url) {
         const ok = await fetch(j.url + '/health', { cache: 'no-store' }).then((x) => x.ok, () => false);
-        if (ok) return location.replace(j.url + '/j/' + code);
+        if (ok) return location.replace(target(j.url, code));
       }
       $('title').textContent = 'Almost there';
       $('msg').textContent = "the session isn't live yet. this page keeps checking and opens it the moment it is.";
@@ -63,7 +66,7 @@ async function start(code) {
   }
 }
 const fromHash = clean(location.hash.slice(1));
-if (fromHash.length === 6) start(fromHash);
+if (fromHash.length >= 4) start(fromHash);
 else $('code').focus();
 </script>
 </body>
